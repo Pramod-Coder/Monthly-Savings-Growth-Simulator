@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monthly Savings Growth Calculator</title>
+<style>
+  :root { --bg:#0b1220; --panel:#121d30; --panel2:#18253a; --text:#e8eef8; --muted:#9aabc4; --accent:#56d6a0; --accent2:#4fb4e8; --border:#263851; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:24px; background:linear-gradient(140deg,#09101c,#101b2d 60%,#0a1725); color:var(--text); font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; }
+  .wrap { max-width:1100px; margin:0 auto; }
+  header { margin-bottom:22px; }
+  h1 { margin:0 0 7px; font-size:clamp(24px,4vw,36px); letter-spacing:-.5px; }
+  header p { color:var(--muted); margin:0; }
+  .grid { display:grid; grid-template-columns:1.05fr .95fr; gap:18px; }
+  .panel { background:rgba(18,29,48,.92); border:1px solid var(--border); border-radius:18px; padding:20px; box-shadow:0 14px 40px rgba(0,0,0,.18); }
+  .controls { display:grid; gap:22px; }
+  .control-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:9px; }
+  .control-head label { font-weight:600; }
+  .value { color:var(--accent); font-weight:700; font-variant-numeric:tabular-nums; }
+  .manual-input { width:150px; max-width:45%; padding:8px 10px; border:1px solid #38506f; border-radius:9px; background:#0c1728; color:var(--accent); font:700 14px system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; text-align:right; font-variant-numeric:tabular-nums; outline:none; }
+  .manual-input:focus { border-color:var(--accent); box-shadow:0 0 0 2px rgba(86,214,160,.14); }
+  .manual-input::-webkit-inner-spin-button, .manual-input::-webkit-outer-spin-button { opacity:1; }
+  @media(max-width:480px) { .manual-input { width:125px; } .control-head { gap:8px; } }
+  input[type=range] { width:100%; accent-color:var(--accent); cursor:pointer; }
+  .range-hints { display:flex; justify-content:space-between; color:var(--muted); font-size:12px; margin-top:5px; }
+  .result-top { background:linear-gradient(135deg,#153a36,#153349); border:1px solid #275b58; border-radius:16px; padding:18px; margin-bottom:14px; }
+  .result-top small { color:#b3d9d0; }
+  .total { font-size:clamp(28px,5vw,40px); font-weight:800; margin:5px 0 4px; color:#8df1c3; letter-spacing:-1px; }
+  .stats { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .stat { background:var(--panel2); border-radius:12px; padding:13px; }
+  .stat .label { color:var(--muted); font-size:13px; }
+  .stat .num { margin-top:4px; font-weight:700; font-size:18px; }
+  .bar-wrap { margin-top:16px; }
+  .bar { display:flex; width:100%; height:18px; border-radius:999px; overflow:hidden; background:#26364e; }
+  .bar-principal { background:var(--accent2); width:0; transition:width .2s; }
+  .bar-interest { background:var(--accent); width:0; transition:width .2s; }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; margin-top:8px; font-size:12px; color:var(--muted); }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; }
+  .table-panel { margin-top:18px; padding:0; overflow:hidden; }
+  .table-head { padding:18px 20px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+  h2 { font-size:18px; margin:0; }
+  .table-scroll { max-height:460px; overflow:auto; border-top:1px solid var(--border); }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  th,td { text-align:right; padding:11px 14px; border-bottom:1px solid #223149; white-space:nowrap; }
+  th { position:sticky; top:0; z-index:1; background:#18253a; color:#b5c4d8; font-size:12px; }
+  th:first-child,td:first-child { text-align:left; }
+  tbody tr:hover { background:#1a2a40; }
+  .positive { color:var(--accent); }
+  .actions { display:flex; gap:8px; align-items:center; }
+  button { background:#233650; color:var(--text); border:1px solid #38506f; border-radius:9px; padding:8px 12px; cursor:pointer; }
+  button:hover { background:#2b4260; }
+  .note { color:var(--muted); font-size:12px; line-height:1.5; margin-top:12px; }
+  @media(max-width:800px) { body{padding:14px;} .grid{grid-template-columns:1fr;} .panel{padding:16px;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Monthly Savings Growth Simulator</h1>
+    <p>Increase your monthly deposits over time and see how monthly interest can grow your savings.</p>
+  </header>
+  <div class="grid">
+    <section class="panel controls">
+      <div>
+        <div class="control-head"><label for="initialNumber">Initial deposit</label><input class="manual-input" id="initialNumber" type="number" min="0" max="1000000" step="1" value="0" aria-label="Initial deposit in rupees"></div>
+        <input id="initial" type="range" min="0" max="1000000" step="1" value="0">
+        <div class="range-hints"><span>Rs. 0</span><span>Rs. 1,000,000</span></div>
+      </div>
+      <div>
+        <div class="control-head"><label for="monthlyNumber">First month's deposit</label><input class="manual-input" id="monthlyNumber" type="number" min="0" max="1000000" step="1" value="10000" aria-label="First month deposit in rupees"></div>
+        <input id="monthly" type="range" min="0" max="1000000" step="1" value="10000">
+        <div class="range-hints"><span>Rs. 0</span><span>Rs. 1,000,000</span></div>
+      </div>
+      <div>
+        <div class="control-head"><label for="increaseNumber">Monthly deposit increase (%)</label><input class="manual-input" id="increaseNumber" type="number" min="0" max="100" step="0.01" value="20" aria-label="Monthly deposit increase percentage"></div>
+        <input id="increase" type="range" min="0" max="100" step="0.01" value="20">
+        <div class="range-hints"><span>0% (same deposit)</span><span>100% (doubles monthly)</span></div>
+      </div>
+      <div>
+        <div class="control-head"><label for="rateNumber">Monthly interest rate (%)</label><input class="manual-input" id="rateNumber" type="number" min="0" max="10" step="0.01" value="1" aria-label="Monthly interest rate in percent"></div>
+        <input id="rate" type="range" min="0" max="10" step="0.01" value="1">
+        <div class="range-hints"><span>0%</span><span>10%</span></div>
+      </div>
+      <div>
+        <div class="control-head"><label for="monthsNumber">Saving duration (months)</label><input class="manual-input" id="monthsNumber" type="number" min="1" max="360" step="1" value="24" aria-label="Saving duration in months"></div>
+        <input id="months" type="range" min="1" max="360" step="1" value="24">
+        <div class="range-hints"><span>1 month</span><span>360 months (30 years)</span></div>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="result-top"><small>Estimated final balance</small><div class="total" id="finalBalance">Rs. 0</div><small id="durationText"></small></div>
+      <div class="stats">
+        <div class="stat"><div class="label">Total deposited</div><div class="num" id="deposited">Rs. 0</div></div>
+        <div class="stat"><div class="label">Interest earned</div><div class="num positive" id="interest">Rs. 0</div></div>
+        <div class="stat"><div class="label">Last month's deposit</div><div class="num" id="lastDepositSummary">Rs. 0</div></div>
+        <div class="stat"><div class="label">Monthly interest rate</div><div class="num" id="rateSummary">0%</div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar"><div class="bar-principal" id="principalBar"></div><div class="bar-interest" id="interestBar"></div></div>
+        <div class="legend"><span><i class="dot" style="background:var(--accent2)"></i>Your deposits</span><span><i class="dot" style="background:var(--accent)"></i>Interest growth</span></div>
+      </div>
+    </section>
+  </div>
+  <section class="panel table-panel">
+    <div class="table-head"><h2>Month-by-month breakdown</h2><div class="actions"><button id="exportCsv">Export CSV</button><button id="reset">Reset</button></div></div>
+    <div class="table-scroll"><table><thead><tr><th>Month</th><th>Deposit this month</th><th>Total deposited</th><th>Interest this month</th><th>Interest earned</th><th>Balance</th></tr></thead><tbody id="tbody"></tbody></table></div>
+  </section>
+  <p class="note">Assumptions: Your first month's deposit is the starting contribution. Each following month's deposit increases by the percentage you choose (for example, 20% means Month 2 is 20% higher than Month 1, Month 3 is 20% higher than Month 2, and so on). Interest is applied monthly to the opening balance, then that month's deposit is added at month-end. For cash kept at home without interest, set the monthly interest rate to 0%. This is a projection, not a bank quote; check your bank's actual rate and calculation method.</p>
+</div>
+<script>
+const ids=['initial','monthly','increase','rate','months'];
+const $=id=>document.getElementById(id);
+const money=n=>'Rs. '+(Number.isFinite(n)?Math.round(n).toLocaleString('en-US'):'—');
+let rows=[];
+function calculate(){
+  const initial=Number($('initial').value);
+  const firstDeposit=Number($('monthly').value);
+  const increase=Number($('increase').value);
+  const monthlyRate=Number($('rate').value)/100;
+  const months=Math.round(Number($('months').value));
+
+  let balance=initial, totalDeposited=initial, totalInterest=0;
+  rows=[];
+  for(let m=1;m<=months;m++){
+    const openingBalance=balance;
+    const interestThisMonth=openingBalance*monthlyRate;
+    const depositThisMonth=firstDeposit*Math.pow(1+increase/100,m-1);
+    balance=openingBalance+interestThisMonth+depositThisMonth;
+    totalInterest+=interestThisMonth;
+    totalDeposited+=depositThisMonth;
+    rows.push({month:m,depositThisMonth,totalDeposited,interestThisMonth,totalInterest,balance});
+  }
+
+  $('finalBalance').textContent=money(balance);
+  $('durationText').textContent='After '+months+' month'+(months===1?'':'s');
+  $('deposited').textContent=money(totalDeposited);
+  $('interest').textContent=money(totalInterest);
+  $('lastDepositSummary').textContent=money(rows.length?rows[rows.length-1].depositThisMonth:0);
+  $('rateSummary').textContent=Number($('rate').value).toFixed(2).replace(/\.?0+$/,'')+'%';
+
+  const principalPercent=balance>0?Math.max(0,totalDeposited/balance*100):0;
+  const interestPercent=balance>0?Math.max(0,totalInterest/balance*100):0;
+  $('principalBar').style.width=Math.min(100,principalPercent)+'%';
+  $('interestBar').style.width=Math.min(100,interestPercent)+'%';
+
+  $('tbody').innerHTML=rows.map(r=>`<tr><td>${r.month}</td><td>${money(r.depositThisMonth)}</td><td>${money(r.totalDeposited)}</td><td class="positive">${money(r.interestThisMonth)}</td><td class="positive">${money(r.totalInterest)}</td><td><strong>${money(r.balance)}</strong></td></tr>`).join('');
+}
+
+// Synchronize all sliders and number fields in both directions.
+ids.forEach(id=>{
+  const slider=$(id);
+  const numberField=$(id+'Number');
+  slider.addEventListener('input',()=>{
+    numberField.value=slider.value;
+    calculate();
+  });
+  numberField.addEventListener('input',()=>{
+    if(numberField.value==='') return;
+    const typedValue=Number(numberField.value);
+    if(!Number.isFinite(typedValue)) return;
+    slider.value=typedValue;
+    calculate();
+  });
+  numberField.addEventListener('change',()=>{
+    const min=Number(slider.min), max=Number(slider.max);
+    let value=numberField.value===''?min:Number(numberField.value);
+    value=Math.min(max,Math.max(min,Number.isFinite(value)?value:min));
+    slider.value=value;
+    numberField.value=slider.value;
+    calculate();
+  });
+});
+
+$('reset').addEventListener('click',()=>{
+  const defaults={initial:0,monthly:10000,increase:20,rate:1,months:24};
+  ids.forEach(id=>{
+    $(id).value=defaults[id];
+    $(id+'Number').value=defaults[id];
+  });
+  calculate();
+});
+
+$('exportCsv').addEventListener('click',()=>{
+  const csv=['Month,Deposit This Month,Total Deposited,Interest This Month,Cumulative Interest,Closing Balance',...rows.map(r=>[r.month,r.depositThisMonth,r.totalDeposited,r.interestThisMonth,r.totalInterest,r.balance].join(','))].join('\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download='monthly-savings-breakdown.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+calculate();
+</script>
+</body>
+</html>
